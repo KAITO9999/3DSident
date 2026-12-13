@@ -25,7 +25,7 @@ namespace Privacy {
         FILE *file = std::fopen(SETTINGS_PATH, "w");
         if (file == nullptr) return false;
 
-        const int written = std::fprintf(file, "%08X\n", settings.enabledMask & KNOWN_MASK);
+        const int written = std::fprintf(file, "%08X\n", static_cast<unsigned int>(settings.enabledMask & KNOWN_MASK));
         const int closeResult = std::fclose(file);
         return written > 0 && closeResult == 0;
     }

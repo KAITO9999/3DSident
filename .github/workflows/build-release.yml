@@ -17,6 +17,22 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Install pinned CIA packaging tools
+        run: |
+          mkdir -p /tmp/3ds-tools /usr/local/bin
+          curl -fsSL https://github.com/carstene1ns/3ds-bannertool/releases/download/1.2.3/bannertool-1.2.3-linux.tar.gz -o /tmp/bannertool.tar.gz
+          echo "748519d200519db18e9fd00c332ac32f5411e41230258291e89953a76c1f7155  /tmp/bannertool.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/bannertool.tar.gz -C /tmp/3ds-tools
+          find /tmp/3ds-tools -type f -name bannertool -exec install -m 755 {} /usr/local/bin/bannertool \;
+          curl -fsSL https://github.com/3DSGuy/Project_CTR/releases/download/makerom-v0.19.0/makerom-v0.19.0-ubuntu_x86_64.zip -o /tmp/makerom.zip
+          echo "287b809dec064e0ad597e3d272c49ecb7eed41693d5ee6fef9d8a8aa24c2497e  /tmp/makerom.zip" | sha256sum -c -
+          python3 - <<'PY'
+          import zipfile
+          zipfile.ZipFile('/tmp/makerom.zip').extractall('/tmp/3ds-tools/makerom')
+          PY
+          find /tmp/3ds-tools/makerom -type f -name makerom -exec install -m 755 {} /usr/local/bin/makerom \;
+          bannertool --help >/dev/null
+          makerom --help >/dev/null
       - name: Build 3DSX and CIA
         run: make -j2
       - name: Upload build artifacts
