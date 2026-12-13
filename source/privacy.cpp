@@ -48,4 +48,12 @@ namespace Privacy {
         if (enabled) settings.enabledMask |= bit;
         else settings.enabledMask &= ~bit;
     }
+
+    bool ToggleAndSave(PrivacySettings &settings, PrivacyField field) {
+        const bool previous = IsEnabled(settings, field);
+        SetEnabled(settings, field, !previous);
+        if (Save(settings)) return true;
+        SetEnabled(settings, field, previous);
+        return false;
+    }
 }

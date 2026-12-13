@@ -35,4 +35,5 @@ namespace Privacy {
     bool Save(const PrivacySettings &settings);
     bool IsEnabled(const PrivacySettings &settings, PrivacyField field);
     void SetEnabled(PrivacySettings &settings, PrivacyField field, bool enabled);
+    bool ToggleAndSave(PrivacySettings &settings, PrivacyField field);
 }

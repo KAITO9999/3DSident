@@ -285,12 +285,13 @@ namespace GUI {
     };
     static const int PRIVACY_FIELD_COUNT = sizeof(privacyFields) / sizeof(privacyFields[0]);
 
-    static void PrivacySettingsPage(const PrivacySettings &settings, int selected) {
+    static void PrivacySettingsPage(const PrivacySettings &settings, int selected, const char *saveStatus) {
         const int pageSize = 8;
         const int first = (selected / pageSize) * pageSize;
         GUI::DrawItem(15, 25, "Privacy defaults:", "all sensitive fields OFF");
         GUI::DrawItem(15, 43, "A:", "toggle selected field / saved to SD");
         GUI::DrawTextf(15, 61, guiTexSize, guiTitleColour, "Selected: %d / %d", selected + 1, PRIVACY_FIELD_COUNT);
+        GUI::DrawItem(15, 76, "Save:", saveStatus);
         for (int i = first; i < PRIVACY_FIELD_COUNT && i < first + pageSize; ++i) {
             const char *state = Privacy::IsEnabled(settings, privacyFields[i]) ? "ON" : "OFF";
             GUI::DrawItemf(i - first + 1, privacyLabels[i], "%s%s", (i == selected ? "> " : "  "), state);
@@ -459,6 +460,7 @@ namespace GUI {
 
     void MainMenu(void) {
         int selection = 0, prevSelection = -1, privacySelection = 0;
+        const char *privacySaveStatus = "loaded";
         bool isNew3DS = Utils::IsNew3DS(), displayInfo = true, buttonTestEnabled = false;
         PrivacySettings privacySettings = {};
         Privacy::Load(privacySettings);
@@ -547,7 +549,7 @@ namespace GUI {
                     break;
 
                 case PRIVACY_SETTINGS_PAGE:
-                    GUI::PrivacySettingsPage(privacySettings, privacySelection);
+                    GUI::PrivacySettingsPage(privacySettings, privacySelection, privacySaveStatus);
                     break;
 
                 case EXIT_PAGE:
@@ -586,16 +588,19 @@ namespace GUI {
                 else if (kDown & KEY_UP) privacySelection = (privacySelection + PRIVACY_FIELD_COUNT - 1) % PRIVACY_FIELD_COUNT;
                 if (kDown & KEY_A) {
                     const PrivacyField field = privacyFields[privacySelection];
-                    Privacy::SetEnabled(privacySettings, field, !Privacy::IsEnabled(privacySettings, field));
-                    Privacy::Save(privacySettings);
-                    Service::Init();
-                    kernelInfo = Service::GetKernelInfo(privacySettings);
-                    systemInfo = Service::GetSystemInfo(privacySettings);
-                    nnidInfo = Service::GetNNIDInfo(privacySettings);
-                    configInfo = Service::GetConfigInfo(privacySettings);
-                    wifiInfo = Service::GetWifiInfo(privacySettings);
-                    miscInfo = Service::GetMiscInfo(privacySettings);
-                    Service::Exit();
+                    if (Privacy::ToggleAndSave(privacySettings, field)) {
+                        privacySaveStatus = "saved";
+                        Service::Init();
+                        kernelInfo = Service::GetKernelInfo(privacySettings);
+                        systemInfo = Service::GetSystemInfo(privacySettings);
+                        nnidInfo = Service::GetNNIDInfo(privacySettings);
+                        configInfo = Service::GetConfigInfo(privacySettings);
+                        wifiInfo = Service::GetWifiInfo(privacySettings);
+                        miscInfo = Service::GetMiscInfo(privacySettings);
+                        Service::Exit();
+                    } else {
+                        privacySaveStatus = "save failed; toggle reverted";
+                    }
                 }
                 if (kDown & KEY_B) selection = MISC_INFO_PAGE;
             }
