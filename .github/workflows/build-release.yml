@@ -23,7 +23,7 @@ jobs:
           git clone --depth 1 --branch 1.2.3 https://github.com/carstene1ns/3ds-bannertool.git /tmp/bannertool-src
           test "$(git -C /tmp/bannertool-src rev-parse HEAD)" = "da573b13418acd0ac1803b43b30e8a155e5f83e2"
           cd /tmp/bannertool-src
-          g++ -std=c++17 -O2 -Wall -Wextra -DVERSION=\\"1.2.3\\" -Isource -Isource/pc source/main.cpp source/log.cpp source/types.cpp source/utils.cpp source/3ds/cbmd.cpp source/3ds/cwav.cpp source/3ds/lz11.cpp source/pc/stb_image.cpp source/pc/stb_vorbis.cpp source/pc/dr_wav.cpp -o /usr/local/bin/bannertool
+          g++ -std=c++17 -O2 -Wall -Wextra -DVERSION=\"1.2.3\" -Isource -Isource/pc source/main.cpp source/log.cpp source/types.cpp source/utils.cpp source/3ds/cbmd.cpp source/3ds/cwav.cpp source/3ds/lz11.cpp source/pc/stb_image.cpp source/pc/stb_vorbis.cpp source/pc/dr_wav.cpp -o /usr/local/bin/bannertool
           curl -fsSL https://github.com/3DSGuy/Project_CTR/releases/download/makerom-v0.19.0/makerom-v0.19.0-ubuntu_x86_64.zip -o /tmp/makerom.zip
           echo "287b809dec064e0ad597e3d272c49ecb7eed41693d5ee6fef9d8a8aa24c2497e  /tmp/makerom.zip" | sha256sum -c -
           python3 - <<PY
