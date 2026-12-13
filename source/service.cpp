@@ -1,7 +1,9 @@
 #include <3ds.h>
 #include <cstring>
+#include <unistd.h>
 
 #include "config.h"
+#include "fs.h"
 #include "hardware.h"
 #include "kernel.h"
 #include "misc.h"
@@ -75,52 +77,52 @@ namespace Service {
         acExit();
     }
 
-    KernelInfo GetKernelInfo(void) {
+    KernelInfo GetKernelInfo(const PrivacySettings &privacy) {
         KernelInfo info = { 0 };
         info.kernelVersion = Kernel::GetVersion(VERSION_INFO_KERNEL);
         info.firmVersion = Kernel::GetVersion(VERSION_INFO_FIRM);
         info.systemVersion = Kernel::GetVersion(VERSION_INFO_SYSTEM);
         info.initialVersion = Kernel::GetInitialVersion();
-        info.sdmcCid = Kernel::GetSdmcCid();
-        info.nandCid = Kernel::GetNandCid();
-        info.deviceId = Kernel::GetDeviceId();
+        info.sdmcCid = Privacy::IsEnabled(privacy, PRIVACY_SD_CID) ? Kernel::GetSdmcCid() : "";
+        info.nandCid = Privacy::IsEnabled(privacy, PRIVACY_NAND_CID) ? Kernel::GetNandCid() : "";
+        info.deviceId = Privacy::IsEnabled(privacy, PRIVACY_DEVICE_ID) ? Kernel::GetDeviceId() : 0;
         return info;
     }
 
-    SystemInfo GetSystemInfo(void) {
+    SystemInfo GetSystemInfo(const PrivacySettings &privacy) {
         SystemInfo info = { 0 };
         info.model = System::GetModel();
         info.hardware = System::GetRunningHW();
         info.region = System::GetRegion();
         info.language = System::GetLanguage();
-        info.localFriendCodeSeed = System::GetLocalFriendCodeSeed();
-        info.nandLocalFriendCodeSeed = System::GetNandLocalFriendCodeSeed();
-        info.macAddress = System::GetMacAddress();
-        info.serialNumber = System::GetSerialNumber();
+        info.localFriendCodeSeed = Privacy::IsEnabled(privacy, PRIVACY_LOCAL_FCS) ? System::GetLocalFriendCodeSeed() : 0;
+        info.nandLocalFriendCodeSeed = Privacy::IsEnabled(privacy, PRIVACY_NAND_FCS) ? System::GetNandLocalFriendCodeSeed() : "";
+        info.macAddress = Privacy::IsEnabled(privacy, PRIVACY_MAC_ADDRESS) ? System::GetMacAddress() : "";
+        info.serialNumber = Privacy::IsEnabled(privacy, PRIVACY_SERIAL_NUMBER) ? System::GetSerialNumber() : nullptr;
         info.checkDigit = (info.serialNumber != nullptr) ? System::GetCheckDigit(info.serialNumber) : 0;
-        info.soapId = System::GetSoapId();
+        info.soapId = Privacy::IsEnabled(privacy, PRIVACY_SOAP_ID) ? System::GetSoapId() : 0;
         return info;
     }
     
-    NNIDInfo GetNNIDInfo(void) {
+    NNIDInfo GetNNIDInfo(const PrivacySettings &privacy) {
         NNIDInfo info = { 0 };
-        info.persistentID = NNID::GetPersistentId();
-        info.transferableIdBase = NNID::GetTransferableIdBase();
-        info.accountId = NNID::GetAccountId();
-        info.countryName = NNID::GetCountryName();
-        info.principalID = NNID::GetPrincipalId();
-        info.status = NNID::IsServerAccountDeleted();
+        info.persistentID = Privacy::IsEnabled(privacy, PRIVACY_NNID_PERSISTENT) ? NNID::GetPersistentId() : 0;
+        info.transferableIdBase = Privacy::IsEnabled(privacy, PRIVACY_NNID_TRANSFER) ? NNID::GetTransferableIdBase() : 0;
+        info.accountId = Privacy::IsEnabled(privacy, PRIVACY_NNID_ACCOUNT) ? NNID::GetAccountId() : "";
+        info.countryName = Privacy::IsEnabled(privacy, PRIVACY_NNID_COUNTRY) ? NNID::GetCountryName() : "";
+        info.principalID = Privacy::IsEnabled(privacy, PRIVACY_NNID_PRINCIPAL) ? NNID::GetPrincipalId() : 0;
+        info.status = Privacy::IsEnabled(privacy, PRIVACY_NNID_ACCOUNT) ? NNID::IsServerAccountDeleted() : "";
         return info;
     }
 
-    ConfigInfo GetConfigInfo(void) {
+    ConfigInfo GetConfigInfo(const PrivacySettings &privacy) {
         ConfigInfo info = { 0 };
-        info.username = Config::GetUsername();
-        info.birthday = Config::GetBirthday();
+        info.username = Privacy::IsEnabled(privacy, PRIVACY_USERNAME) ? Config::GetUsername() : "";
+        info.birthday = Privacy::IsEnabled(privacy, PRIVACY_BIRTHDAY) ? Config::GetBirthday() : "";
         info.eulaVersion = Config::GetEulaVersion();
-        info.parentalPin = Config::GetParentalPin();
-        info.parentalEmail = Config::GetParentalEmail();
-        info.parentalSecretAnswer = Config::GetParentalSecretAnswer();
+        info.parentalPin = Privacy::IsEnabled(privacy, PRIVACY_PARENTAL_PIN) ? Config::GetParentalPin() : "";
+        info.parentalEmail = Privacy::IsEnabled(privacy, PRIVACY_PARENTAL_EMAIL) ? Config::GetParentalEmail() : "";
+        info.parentalSecretAnswer = Privacy::IsEnabled(privacy, PRIVACY_PARENTAL_ANSWER) ? Config::GetParentalSecretAnswer() : "";
         return info;
     }
 
@@ -149,24 +151,32 @@ namespace Service {
         return info;
     }
 
-    MiscInfo GetMiscInfo(void) {
+    MiscInfo GetMiscInfo(const PrivacySettings &privacy) {
         MiscInfo info = { 0 };
         info.sdTitleCount = Misc::GetTitleCount(MEDIATYPE_SD);
         info.nandTitleCount = Misc::GetTitleCount(MEDIATYPE_NAND);
         info.ticketCount = Misc::GetTicketCount();
         info.manufacturingDate = Misc::GetManufacturingDate();
+        if (Privacy::IsEnabled(privacy, PRIVACY_IP_ADDRESS)) {
+            gethostname(info.ipAddress, sizeof(info.ipAddress) - 1);
+            info.ipAddress[sizeof(info.ipAddress) - 1] = 0;
+        }
         return info;
     }
 
-    WifiInfo GetWifiInfo(void) {
+    WifiInfo GetWifiInfo(const PrivacySettings &privacy) {
         WifiInfo info = { 0 };
 
-        for (u32 i = 0; i < 3; i++) {
-            if (R_SUCCEEDED(ACI_LoadNetworkSetting(i))) {
-                info.slot[i] = true;
-                std::strncpy(info.ssid[i], Wifi::GetSSID(), 32);
-                std::strncpy(info.passphrase[i], Wifi::GetPassphrase(), 64);
-                std::strncpy(info.securityMode[i], Wifi::GetSecurityMode(), 12);
+        const bool showSsid = Privacy::IsEnabled(privacy, PRIVACY_WIFI_SSID);
+        const bool showPassword = Privacy::IsEnabled(privacy, PRIVACY_WIFI_PASSWORD);
+        if (showSsid || showPassword) {
+            for (u32 i = 0; i < 3; i++) {
+                if (R_SUCCEEDED(ACI_LoadNetworkSetting(i))) {
+                    info.slot[i] = true;
+                    if (showSsid) std::strncpy(info.ssid[i], Wifi::GetSSID(), sizeof(info.ssid[i]) - 1);
+                    if (showPassword) std::strncpy(info.passphrase[i], Wifi::GetPassphrase(), sizeof(info.passphrase[i]) - 1);
+                    std::strncpy(info.securityMode[i], Wifi::GetSecurityMode(), sizeof(info.securityMode[i]) - 1);
+                }
             }
         }
 
@@ -187,6 +197,15 @@ namespace Service {
         }
 
         Utils::GetSizeString(info.clusterSizeString, Storage::GetClusterSize());
+        FS_Archive sdArchive;
+        const Result sdOpenResult = FS::OpenArchive(&sdArchive, ARCHIVE_SDMC);
+        if (R_SUCCEEDED(sdOpenResult)) {
+            info.sdAccessStatus = (info.totalSize[SYSTEM_MEDIATYPE_SD] > 0) ? "archive open / capacity OK" : "archive open / capacity unknown";
+            FS::CloseArchive(sdArchive);
+        } else {
+            info.sdAccessStatus = "SD archive open failed";
+        }
+        info.sdWearStatus = "not exposed by standard 3DS userland";
 
         return info;
     }

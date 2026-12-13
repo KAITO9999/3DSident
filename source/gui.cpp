@@ -9,6 +9,7 @@
 #include "hardware.h"
 #include "log.h"
 #include "service.h"
+#include "storage.h"
 #include "textures.h"
 #include "utils.h"
 
@@ -29,6 +30,7 @@ namespace GUI {
         WIFI_INFO_PAGE,
         STORAGE_INFO_PAGE,
         MISC_INFO_PAGE,
+        PRIVACY_SETTINGS_PAGE,
         EXIT_PAGE,
         MAX_ITEMS
     };
@@ -176,19 +178,19 @@ namespace GUI {
         GUI::DrawItemf(4, "Initial system version:", info.initialVersion);
         GUI::DrawItemf(5, "SDMC CID:", displayInfo? info.sdmcCid : "");
         GUI::DrawItemf(6, "NAND CID:", displayInfo? info.nandCid : "");
-        GUI::DrawItemf(7, "Device ID:", "%llu", displayInfo? info.deviceId : 0);
+        GUI::DrawItemf(7, "Device ID:", (displayInfo && info.deviceId != 0) ? "%llu" : "", info.deviceId);
     }
 
     static void SystemInfoPage(const SystemInfo &info, bool &displayInfo) {
         GUI::DrawItemf(1, "Model:", "%s (%s - %s)", info.model, info.hardware, info.region);
         GUI::DrawItem(2, "Language:", info.language);
-        GUI::DrawItemf(3, "Original local friend code seed:", "%010llX", displayInfo? info.localFriendCodeSeed : 0);
+        GUI::DrawItemf(3, "Original local friend code seed:", (displayInfo && info.localFriendCodeSeed != 0) ? "%010llX" : "", info.localFriendCodeSeed);
         GUI::DrawItemf(4, "NAND local friend code seed:", "%s", displayInfo? info.nandLocalFriendCodeSeed : "");
         GUI::DrawItemf(5, "MAC Address:", displayInfo? info.macAddress : "");
         GUI::DrawItemf(6, "Serial number:", "%s %d",
             (displayInfo && info.serialNumber != nullptr) ? reinterpret_cast<const char *>(info.serialNumber) : "",
             (displayInfo && info.serialNumber != nullptr) ? info.checkDigit : 0);
-        GUI::DrawItemf(7, "ECS Device ID:", "%llu", displayInfo? info.soapId : 0);
+        GUI::DrawItemf(7, "ECS Device ID:", (displayInfo && info.soapId != 0) ? "%llu" : "", info.soapId);
     }
 
     static void BatteryInfoPage(const SystemStateInfo &info) {
@@ -217,15 +219,15 @@ namespace GUI {
     }
 
     static void NNIDInfoPage(const NNIDInfo &info, bool &displayInfo) {
-        GUI::DrawItemf(1, "Persistent ID:", "%u", displayInfo? info.persistentID : 0);
-        GUI::DrawItemf(2, "Transferable ID Base:", "%llu", displayInfo? info.transferableIdBase : 0);
-        GUI::DrawItemf(3, "Principal ID:", "%u", displayInfo? info.principalID : 0);
-        GUI::DrawItemf(4, "Account ID:", "%s (%s)", info.accountId, info.status);
+        GUI::DrawItemf(1, "Persistent ID:", (displayInfo && info.persistentID != 0) ? "%u" : "", info.persistentID);
+        GUI::DrawItemf(2, "Transferable ID Base:", (displayInfo && info.transferableIdBase != 0) ? "%llu" : "", info.transferableIdBase);
+        GUI::DrawItemf(3, "Principal ID:", (displayInfo && info.principalID != 0) ? "%u" : "", info.principalID);
+        GUI::DrawItemf(4, "Account ID:", "%s (%s)", displayInfo ? info.accountId : "", displayInfo ? info.status : "");
         GUI::DrawItem(5, "Country:", displayInfo? info.countryName : "");
     }
 
     static void ConfigInfoPage(const ConfigInfo &info, bool &displayInfo) {
-        GUI::DrawItem(1, "Username:", info.username);
+        GUI::DrawItem(1, "Username:", displayInfo ? info.username : "");
         GUI::DrawItem(2, "Birthday:", displayInfo? info.birthday : "");
         GUI::DrawItem(3, "EULA version:", info.eulaVersion);
         GUI::DrawItem(4, "Parental control pin:", displayInfo? info.parentalPin : "");
@@ -260,16 +262,47 @@ namespace GUI {
                 C2D_DrawRectSolid(15, 27 + (i * slotDistance), guiTexSize, 370, 70, guiTitleColour);
                 C2D_DrawRectSolid(16, 28 + (i * slotDistance), guiTexSize, 368, 68, guiStatusBarColour);
                 GUI::DrawTextf(20, 30 + (i * slotDistance), guiTexSize, guiTitleColour, "Wi-Fi Slot %d:", i + 1);
-                GUI::DrawTextf(20, 46 + (i * slotDistance), guiTexSize, guiTitleColour, "SSID: %s", info.ssid[i]);
+                GUI::DrawTextf(20, 46 + (i * slotDistance), guiTexSize, guiTitleColour, "SSID: %s", displayInfo ? info.ssid[i] : "");
                 GUI::DrawTextf(20, 62 + (i * slotDistance), guiTexSize, guiTitleColour, "Pass: %s (%s)",
                     displayInfo? info.passphrase[i] : "", info.securityMode[i]);
             }
         }
     }
 
+    static const PrivacyField privacyFields[] = {
+        PRIVACY_SD_CID, PRIVACY_NAND_CID, PRIVACY_DEVICE_ID, PRIVACY_LOCAL_FCS, PRIVACY_NAND_FCS,
+        PRIVACY_MAC_ADDRESS, PRIVACY_SERIAL_NUMBER, PRIVACY_SOAP_ID, PRIVACY_NNID_PERSISTENT,
+        PRIVACY_NNID_TRANSFER, PRIVACY_NNID_PRINCIPAL, PRIVACY_NNID_ACCOUNT, PRIVACY_NNID_COUNTRY,
+        PRIVACY_USERNAME, PRIVACY_BIRTHDAY, PRIVACY_PARENTAL_PIN, PRIVACY_PARENTAL_EMAIL,
+        PRIVACY_PARENTAL_ANSWER, PRIVACY_WIFI_SSID, PRIVACY_WIFI_PASSWORD, PRIVACY_IP_ADDRESS
+    };
+    static const char *privacyLabels[] = {
+        "SD card CID", "NAND CID", "Device ID", "Local Friend Code Seed", "NAND Friend Code Seed",
+        "MAC address", "Serial number", "SOAP / ECS ID", "NNID persistent ID",
+        "NNID transferable ID", "NNID principal ID", "NNID account ID", "NNID country",
+        "Console username", "Birthday", "Parental PIN", "Parental email",
+        "Parental secret answer", "Wi-Fi SSID", "Wi-Fi password", "Local IP address"
+    };
+    static const int PRIVACY_FIELD_COUNT = sizeof(privacyFields) / sizeof(privacyFields[0]);
+
+    static void PrivacySettingsPage(const PrivacySettings &settings, int selected) {
+        const int pageSize = 8;
+        const int first = (selected / pageSize) * pageSize;
+        GUI::DrawItem(15, 25, "Privacy defaults:", "all sensitive fields OFF");
+        GUI::DrawItem(15, 43, "A:", "toggle selected field / saved to SD");
+        GUI::DrawTextf(15, 61, guiTexSize, guiTitleColour, "Selected: %d / %d", selected + 1, PRIVACY_FIELD_COUNT);
+        for (int i = first; i < PRIVACY_FIELD_COUNT && i < first + pageSize; ++i) {
+            const char *state = Privacy::IsEnabled(settings, privacyFields[i]) ? "ON" : "OFF";
+            GUI::DrawItemf(i - first + 1, privacyLabels[i], "%s%s", (i == selected ? "> " : "  "), state);
+        }
+    }
+
     static void StorageInfoPage(const StorageInfo &info) {
         C2D_DrawRectSolid(0, 20, guiTexSize, 400, 220, guiBgcolour);
-        GUI::DrawItem(15, 30, "SD cluster size:", info.clusterSizeString);
+        GUI::DrawItem(220, 30, "SD cluster:", info.clusterSizeString);
+        GUI::DrawItem(15, 30, "SD access:", info.sdAccessStatus);
+        GUI::DrawItem(220, 46, "Flash wear:", info.sdWearStatus);
+        GUI::DrawItem(15, 225, info.sdTestStatus[0] ? "SD test:" : "A:", info.sdTestStatus[0] ? info.sdTestStatus : "run 256KiB read/write verification");
 
         // SD info
         C2D_DrawRectSolid(15, 115, guiTexSize, 60, 10, guiTitleColour);
@@ -328,9 +361,7 @@ namespace GUI {
         u8 wifiStrength = osGetWifiStrength();
         GUI::DrawItemf(4, "Wi-Fi signal strength:", "%d (%.0lf%%)", wifiStrength, static_cast<float>(wifiStrength * 33.33));
         
-        char hostname[128];
-        gethostname(hostname, sizeof(hostname));
-        GUI::DrawItem(5, "IP:", displayInfo? hostname : "");
+        GUI::DrawItem(5, "IP:", displayInfo ? info.ipAddress : "");
     }
 
     void ButtonTester(bool &enabled) {
@@ -427,8 +458,10 @@ namespace GUI {
     }
 
     void MainMenu(void) {
-        int selection = 0, prevSelection = -1;
+        int selection = 0, prevSelection = -1, privacySelection = 0;
         bool isNew3DS = Utils::IsNew3DS(), displayInfo = true, buttonTestEnabled = false;
+        PrivacySettings privacySettings = {};
+        Privacy::Load(privacySettings);
 
         const char *items[] = {
             "Kernel",
@@ -440,6 +473,7 @@ namespace GUI {
             "Wi-Fi",
             "Storage",
             "Miscellaneous",
+            "Privacy",
             "Exit"
         };
 
@@ -447,14 +481,14 @@ namespace GUI {
         GUI::GetTextDimensions(guiTexSize, nullptr, &titleHeight, "3DSident v0.0.0");
 
         Service::Init();
-        KernelInfo kernelInfo = Service::GetKernelInfo();
-        SystemInfo systemInfo = Service::GetSystemInfo();
-        NNIDInfo nnidInfo = Service::GetNNIDInfo();
-        ConfigInfo configInfo = Service::GetConfigInfo();
+        KernelInfo kernelInfo = Service::GetKernelInfo(privacySettings);
+        SystemInfo systemInfo = Service::GetSystemInfo(privacySettings);
+        NNIDInfo nnidInfo = Service::GetNNIDInfo(privacySettings);
+        ConfigInfo configInfo = Service::GetConfigInfo(privacySettings);
         HardwareInfo hardwareInfo = Service::GetHardwareInfo();
-        WifiInfo wifiInfo = Service::GetWifiInfo();
+        WifiInfo wifiInfo = Service::GetWifiInfo(privacySettings);
         StorageInfo storageInfo = Service::GetStorageInfo();
-        MiscInfo miscInfo = Service::GetMiscInfo();
+        MiscInfo miscInfo = Service::GetMiscInfo(privacySettings);
         SystemStateInfo systemStateInfo = Service::GetSystemStateInfo();
         Service::Exit();
 
@@ -512,6 +546,10 @@ namespace GUI {
                     GUI::MiscInfoPage(miscInfo, displayInfo);
                     break;
 
+                case PRIVACY_SETTINGS_PAGE:
+                    GUI::PrivacySettingsPage(privacySettings, privacySelection);
+                    break;
+
                 case EXIT_PAGE:
                     GUI::DrawItem(1, "Press select to hide user-specific info.", "");
                     GUI::DrawItem(2, "Press L + R to use button tester.", "");
@@ -523,8 +561,8 @@ namespace GUI {
 
             C2D_SceneBegin(c3dRenderTarget[TARGET_BOTTOM]);
             
-            C2D_DrawRectSolid(15, 15, guiTexSize, 290, 210, guiTitleColour);
-            C2D_DrawRectSolid(16, 16, guiTexSize, 288, 208, guiMenuBarColour);
+            C2D_DrawRectSolid(15, 15, guiTexSize, 290, 222, guiTitleColour);
+            C2D_DrawRectSolid(16, 16, guiTexSize, 288, 220, guiMenuBarColour);
             C2D_DrawRectSolid(16, 16 + (guiItemDistance * selection), guiTexSize, 288, 18, guiSelectorColour);
 
             for (int i = 0; i < MAX_ITEMS; i++) {
@@ -539,7 +577,29 @@ namespace GUI {
             u32 kDown = hidKeysDown();
             u32 kHeld = hidKeysHeld();
 
-            if (kDown & KEY_DOWN) {
+            if (selection == STORAGE_INFO_PAGE && (kDown & KEY_A)) {
+                Storage::RunSdReadWriteTest(storageInfo.sdTestStatus, sizeof(storageInfo.sdTestStatus));
+            }
+
+            if (selection == PRIVACY_SETTINGS_PAGE) {
+                if (kDown & KEY_DOWN) privacySelection = (privacySelection + 1) % PRIVACY_FIELD_COUNT;
+                else if (kDown & KEY_UP) privacySelection = (privacySelection + PRIVACY_FIELD_COUNT - 1) % PRIVACY_FIELD_COUNT;
+                if (kDown & KEY_A) {
+                    const PrivacyField field = privacyFields[privacySelection];
+                    Privacy::SetEnabled(privacySettings, field, !Privacy::IsEnabled(privacySettings, field));
+                    Privacy::Save(privacySettings);
+                    Service::Init();
+                    kernelInfo = Service::GetKernelInfo(privacySettings);
+                    systemInfo = Service::GetSystemInfo(privacySettings);
+                    nnidInfo = Service::GetNNIDInfo(privacySettings);
+                    configInfo = Service::GetConfigInfo(privacySettings);
+                    wifiInfo = Service::GetWifiInfo(privacySettings);
+                    miscInfo = Service::GetMiscInfo(privacySettings);
+                    Service::Exit();
+                }
+                if (kDown & KEY_B) selection = MISC_INFO_PAGE;
+            }
+            else if (kDown & KEY_DOWN) {
                 selection++;
             }
             else if (kDown & KEY_UP) {

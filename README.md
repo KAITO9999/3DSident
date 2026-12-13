@@ -1,6 +1,6 @@
-# 3DSident [![Github latest downloads](https://img.shields.io/github/downloads/joel16/3DSident/total.svg)](https://github.com/joel16/3DSident/releases/latest)
+# 3DSident — privacy-focused fork [![GitHub latest downloads](https://img.shields.io/github/downloads/KAITO9999/3DSident/total.svg)](https://github.com/KAITO9999/3DSident/releases/latest)
 
-![3DSident Banner](http://i.imgur.com/HPWNgmz.png)
+![3DSident Banner](https://i.imgur.com/HPWNgmz.png)
 
 ctr_vercheck was originally created by wolfvak - It was initially intended to be a small application for the Nintendo 3DS to check your current FIRM and OS version only. I decided to fork this project, and added additional device info similar to PSPident, hence the name 3DSident.
 
@@ -11,12 +11,7 @@ ctr_vercheck was originally created by wolfvak - It was initially intended to be
 - Displays screen type (TN/IPS).
 - Displays region.
 - Displays language.
-- Displays MAC address.
-- Displays serial.
-- Displays SDMC and NAND CID
-- Displays NNID username, principal ID, persistent ID, transferable base ID, country and timezone.
-- Displays device ID.
-- Displays soap ID.
+- Optional, individually gated display of MAC address, serial, SDMC/NAND CID, NNID identifiers, device ID and SOAP ID (all OFF by default).
 - Battery charging status.
 - AC Adapter connection status.
 - Battery percentage (actual battery percentage using mcu::HWC).
@@ -33,7 +28,7 @@ ctr_vercheck was originally created by wolfvak - It was initially intended to be
 - Displays volume slider state and percentage.
 - Displays 3D slider state and percentage.
 - Displays Wifi signal strength.
-- Displays IP address.
+- Optional, individually gated local IP address.
 - Displays current brightness.
 - Display auto-brightness status. (GUI exclusive)
 - Display power saving mode. (GUI exclusive)
@@ -41,9 +36,8 @@ ctr_vercheck was originally created by wolfvak - It was initially intended to be
 - Displays if the console is a debug unit. (GUI exclusive)
 - Displays headphone/audio jack status. (GUI exclusive)
 - Card slot status and inserted card type (CTR/NAND).
-- Displays parental control pin,  email address and secret answer. (GUI exclusive)
-- Displays Wifi slot info (SSID, password, security type).
-- Displays original/NAND local friend code seed.
+- Optional, individually gated parental-control secrets and Wi-Fi SSID/password (all OFF by default).
+- Optional, individually gated original/NAND local Friend Code Seed.
 - Displays PMIC vendor code and battery vendor code.
 - Incorporates a button tester that checks for home button input, 3d and volume slider levels etc.
 - Displays manufacturing date.
@@ -53,3 +47,24 @@ ctr_vercheck was originally created by wolfvak - It was initially intended to be
 - **Preetisketch** for the logo/banner.
 - **devkitPro maintainers and contributors** for libctru, citro2d, devkitARM, and other packages used by this project.
 - **3DBrew maintainers and contributors** for documenting various 3DS hardware/software API information used by this project.
+
+## Privacy controls
+
+Personal and credential-like fields are individually opt-in in the **Privacy** menu. Every field defaults to OFF. Disabled fields are not queried from the corresponding system service; they are not merely hidden in the UI. Settings are stored locally at sdmc:/3ds/3DSident/privacy.cfg. The existing global display shield remains available as an additional temporary hide control.
+
+Sensitive fields covered by individual switches include console serial/MAC/CIDs/device identifiers, Friend Code Seeds, NNID identifiers/account information, console username/birthday, parental-control secrets, Wi-Fi SSID/password, and local IP address. Never share screenshots with these fields enabled unless you have checked them first.
+
+## SD diagnostics
+
+The Storage page reports SD capacity access and explicitly marks flash-wear / SMART-style lifetime as unavailable through the standard 3DS userland interface. It does not invent a remaining-life percentage. On the Storage page, pressing A optionally writes, flushes, reads back, verifies, and removes a 256 KiB temporary test file; it refuses to overwrite an existing test file and checks free space first. This measures one small I/O sample, not NAND wear or full-card health. A readable capacity query is not proof that every sector is healthy.
+
+## Downloads and QR codes
+
+The QR images below are attached to the latest GitHub Release. Each QR resolves to the corresponding latest-release download asset; no personal information is embedded.
+
+| Homebrew Launcher (.3dsx) | Installer (.cia) |
+|---|---|
+| [Download 3DSX](https://github.com/KAITO9999/3DSident/releases/latest/download/3DSident.3dsx) | [Download CIA](https://github.com/KAITO9999/3DSident/releases/latest/download/3DSident.cia) |
+| ![3DSX download QR](https://github.com/KAITO9999/3DSident/releases/latest/download/3DSident-3dsx-qr.png) | ![CIA download QR](https://github.com/KAITO9999/3DSident/releases/latest/download/3DSident-cia-qr.png) |
+
+QR assets are generated by the release workflow from these stable latest-release download URLs.
