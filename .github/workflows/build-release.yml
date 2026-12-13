@@ -31,7 +31,7 @@ jobs:
           make -j2
           install -m 755 bin/makerom /usr/local/bin/makerom
           bannertool --help >/dev/null
-          makerom --help >/dev/null
+          makerom -help >/dev/null
       - name: Build 3DSX and CIA
         run: make -j2
       - name: Upload build artifacts
