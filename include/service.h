@@ -1,6 +1,7 @@
 #pragma once
 
 #include <3ds.h>
+#include "privacy.h"
 
 typedef struct {
     const char *kernelVersion;
@@ -64,6 +65,8 @@ typedef struct {
     char usedSizeString[4][16];
     char totalSizeString[4][16];
     char clusterSizeString[16];
+    const char *sdAccessStatus;
+    const char *sdWearStatus;
 } StorageInfo;
 
 typedef struct {
@@ -71,6 +74,7 @@ typedef struct {
     u32 nandTitleCount;
     u32 ticketCount;
     const char *manufacturingDate;
+    char ipAddress[128];
 } MiscInfo;
 
 typedef struct {
@@ -109,13 +113,13 @@ namespace MCUHWC {
 namespace Service {
     void Init(void);
     void Exit(void);
-    KernelInfo GetKernelInfo(void);
-    SystemInfo GetSystemInfo(void);
-    NNIDInfo GetNNIDInfo(void);
-    ConfigInfo GetConfigInfo(void);
+    KernelInfo GetKernelInfo(const PrivacySettings &privacy);
+    SystemInfo GetSystemInfo(const PrivacySettings &privacy);
+    NNIDInfo GetNNIDInfo(const PrivacySettings &privacy);
+    ConfigInfo GetConfigInfo(const PrivacySettings &privacy);
     HardwareInfo GetHardwareInfo(void);
-    WifiInfo GetWifiInfo(void);
+    WifiInfo GetWifiInfo(const PrivacySettings &privacy);
     StorageInfo GetStorageInfo(void);
-    MiscInfo GetMiscInfo(void);
+    MiscInfo GetMiscInfo(const PrivacySettings &privacy);
     SystemStateInfo GetSystemStateInfo(void);
 }
