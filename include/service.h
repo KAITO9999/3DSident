@@ -67,6 +67,7 @@ typedef struct {
     char clusterSizeString[16];
     const char *sdAccessStatus;
     const char *sdWearStatus;
+    char sdTestStatus[128];
 } StorageInfo;
 
 typedef struct {

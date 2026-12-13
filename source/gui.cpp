@@ -9,6 +9,7 @@
 #include "hardware.h"
 #include "log.h"
 #include "service.h"
+#include "storage.h"
 #include "textures.h"
 #include "utils.h"
 
@@ -177,19 +178,19 @@ namespace GUI {
         GUI::DrawItemf(4, "Initial system version:", info.initialVersion);
         GUI::DrawItemf(5, "SDMC CID:", displayInfo? info.sdmcCid : "");
         GUI::DrawItemf(6, "NAND CID:", displayInfo? info.nandCid : "");
-        GUI::DrawItemf(7, "Device ID:", "%llu", displayInfo? info.deviceId : 0);
+        GUI::DrawItemf(7, "Device ID:", (displayInfo && info.deviceId != 0) ? "%llu" : "", info.deviceId);
     }
 
     static void SystemInfoPage(const SystemInfo &info, bool &displayInfo) {
         GUI::DrawItemf(1, "Model:", "%s (%s - %s)", info.model, info.hardware, info.region);
         GUI::DrawItem(2, "Language:", info.language);
-        GUI::DrawItemf(3, "Original local friend code seed:", "%010llX", displayInfo? info.localFriendCodeSeed : 0);
+        GUI::DrawItemf(3, "Original local friend code seed:", (displayInfo && info.localFriendCodeSeed != 0) ? "%010llX" : "", info.localFriendCodeSeed);
         GUI::DrawItemf(4, "NAND local friend code seed:", "%s", displayInfo? info.nandLocalFriendCodeSeed : "");
         GUI::DrawItemf(5, "MAC Address:", displayInfo? info.macAddress : "");
         GUI::DrawItemf(6, "Serial number:", "%s %d",
             (displayInfo && info.serialNumber != nullptr) ? reinterpret_cast<const char *>(info.serialNumber) : "",
             (displayInfo && info.serialNumber != nullptr) ? info.checkDigit : 0);
-        GUI::DrawItemf(7, "ECS Device ID:", "%llu", displayInfo? info.soapId : 0);
+        GUI::DrawItemf(7, "ECS Device ID:", (displayInfo && info.soapId != 0) ? "%llu" : "", info.soapId);
     }
 
     static void BatteryInfoPage(const SystemStateInfo &info) {
@@ -218,9 +219,9 @@ namespace GUI {
     }
 
     static void NNIDInfoPage(const NNIDInfo &info, bool &displayInfo) {
-        GUI::DrawItemf(1, "Persistent ID:", "%u", displayInfo? info.persistentID : 0);
-        GUI::DrawItemf(2, "Transferable ID Base:", "%llu", displayInfo? info.transferableIdBase : 0);
-        GUI::DrawItemf(3, "Principal ID:", "%u", displayInfo? info.principalID : 0);
+        GUI::DrawItemf(1, "Persistent ID:", (displayInfo && info.persistentID != 0) ? "%u" : "", info.persistentID);
+        GUI::DrawItemf(2, "Transferable ID Base:", (displayInfo && info.transferableIdBase != 0) ? "%llu" : "", info.transferableIdBase);
+        GUI::DrawItemf(3, "Principal ID:", (displayInfo && info.principalID != 0) ? "%u" : "", info.principalID);
         GUI::DrawItemf(4, "Account ID:", "%s (%s)", displayInfo ? info.accountId : "", displayInfo ? info.status : "");
         GUI::DrawItem(5, "Country:", displayInfo? info.countryName : "");
     }
@@ -301,6 +302,7 @@ namespace GUI {
         GUI::DrawItem(220, 30, "SD cluster:", info.clusterSizeString);
         GUI::DrawItem(15, 30, "SD access:", info.sdAccessStatus);
         GUI::DrawItem(220, 46, "Flash wear:", info.sdWearStatus);
+        GUI::DrawItem(15, 225, info.sdTestStatus[0] ? "SD test:" : "A:", info.sdTestStatus[0] ? info.sdTestStatus : "run 256KiB read/write verification");
 
         // SD info
         C2D_DrawRectSolid(15, 115, guiTexSize, 60, 10, guiTitleColour);
@@ -574,6 +576,10 @@ namespace GUI {
             hidScanInput();
             u32 kDown = hidKeysDown();
             u32 kHeld = hidKeysHeld();
+
+            if (selection == STORAGE_INFO_PAGE && (kDown & KEY_A)) {
+                Storage::RunSdReadWriteTest(storageInfo.sdTestStatus, sizeof(storageInfo.sdTestStatus));
+            }
 
             if (selection == PRIVACY_SETTINGS_PAGE) {
                 if (kDown & KEY_DOWN) privacySelection = (privacySelection + 1) % PRIVACY_FIELD_COUNT;

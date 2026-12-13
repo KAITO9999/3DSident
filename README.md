@@ -56,7 +56,7 @@ Sensitive fields covered by individual switches include console serial/MAC/CIDs/
 
 ## SD diagnostics
 
-The Storage page reports SD capacity access and explicitly marks flash-wear / SMART-style lifetime as unavailable through the standard 3DS userland interface. It does not invent a remaining-life percentage and does not run destructive write tests. A readable capacity query is not proof that every sector is healthy.
+The Storage page reports SD capacity access and explicitly marks flash-wear / SMART-style lifetime as unavailable through the standard 3DS userland interface. It does not invent a remaining-life percentage. On the Storage page, pressing A optionally writes, flushes, reads back, verifies, and removes a 256 KiB temporary test file; it refuses to overwrite an existing test file and checks free space first. This measures one small I/O sample, not NAND wear or full-card health. A readable capacity query is not proof that every sector is healthy.
 
 ## Downloads and QR codes
 
