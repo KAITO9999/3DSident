@@ -2,7 +2,7 @@ name: Build 3DSident
 
 on:
   push:
-    branches: [next, "feature/**"]
+    branches: [next, "feature/**", "fix/**"]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -38,6 +38,8 @@ jobs:
         run: |
           g++ -std=c++17 -Itests/stubs -Iinclude source/privacy.cpp tests/privacy_unit.cpp -o /tmp/privacy-unit
           /tmp/privacy-unit
+          g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tests/privacy_navigation_unit.cpp -o /tmp/privacy-navigation-unit
+          /tmp/privacy-navigation-unit
       - name: Upload build artifacts
         if: startsWith(github.ref, 'refs/tags/') == false
         uses: actions/upload-artifact@v7.0.2
